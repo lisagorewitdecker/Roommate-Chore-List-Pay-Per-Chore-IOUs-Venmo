@@ -22,6 +22,8 @@
     "@vitejs/plugin-vue": "^6.1.2",
     "@vue/tsconfig": "^0.9.1",
     "npm-run-all2": "^9.1.0",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.2",
     "typescript": "~7.0.2",
     "vite": "^8.4.4",
     "vite-plugin-vue-devtools": "^8.2.1",
