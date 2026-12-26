@@ -150,7 +150,14 @@ async function mountPage({ fetchFailsOnce = false, createError } = {}) {
 
   const renderer = vue.createRenderer(createHost());
   const root = { type: 'root', props: {}, children: [], parent: null };
-  renderer.createApp(loadComponent(vue)).mount(root);
+  const app = renderer.createApp(loadComponent(vue));
+  app.component('router-link', {
+    props: ['to'],
+    setup(props, { slots }) {
+      return () => vue.h('a', { href: props.to }, slots.default?.());
+    }
+  });
+  app.mount(root);
   await vue.nextTick();
   await Promise.resolve();
   await vue.nextTick();
