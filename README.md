@@ -62,6 +62,12 @@ npm run build
 npm start
 ```
 
+`client/dist` is build output and is not tracked in git, so after every pull run
+`npm run build` (or `npm --prefix client run build`) before `npm start`;
+otherwise the server has no `client/dist/index.html` to serve or serves an
+outdated build. `npm run dev` serves the frontend directly from source and does
+not need a build.
+
 The Express server serves the frontend and API on port 3000 (or `PORT`), including
 direct navigation to frontend routes. Configure `CLIENT_ORIGIN` as the public
 application URL. Production PostgreSQL connections verify TLS certificates;

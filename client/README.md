@@ -74,6 +74,8 @@ Password recovery stores only a SHA-256 hash of each random reset token. Registr
 
 For a single-origin deployment, run `npm run build` followed by `npm start`. The API serves `client/dist`, including history-route fallbacks such as `/ledger` and `/reset-password`, while unknown `/api` endpoints still return JSON 404 responses. Set `CLIENT_ORIGIN` to the public application URL.
 
+`client/dist` is build output and is not tracked in git, so after every pull run `npm run build` in `client/` (or `npm --prefix client run build` from the repository root) before `npm start`; otherwise the API has no `client/dist/index.html` to serve or serves an outdated build. `npm run dev` serves the client directly from source and does not need a build.
+
 In production (`NODE_ENV=production`), PostgreSQL uses SSL with certificate verification enabled. Set `DATABASE_CA_CERT` if your database provider requires a custom CA certificate; escaped `\n` sequences are expanded to newlines.
 
 The API also implements authentication, household-scoped chore creation/listing, completion/deletion, AI chore pricing, fairness analysis, and chore suggestions.
