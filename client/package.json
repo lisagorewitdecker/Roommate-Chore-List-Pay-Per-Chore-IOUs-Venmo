@@ -21,7 +21,7 @@
     "express": "^4.22.3",
     "express-rate-limit": "^8.7.3",
     "jsonwebtoken": "^9.0.3",
-    "nodemailer": "^10.3.1",
+    "nodemailer": "^11.1.0",
     "pg": "^8.23.1",
     "pinia": "^2.1.7",
     "vue": "^3.4.15",
