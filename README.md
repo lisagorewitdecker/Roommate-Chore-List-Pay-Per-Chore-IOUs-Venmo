@@ -17,7 +17,7 @@ From the repository root:
 ```bash
 npm ci --prefix client
 cp client/.env.example client/.env
-docker compose up -d postgres
+docker compose up -d postgres mailpit
 ```
 
 Set a unique, random `JWT_SECRET` in `client/.env`. The example database URL
@@ -27,6 +27,11 @@ separate credentials in production. Wait until PostgreSQL is healthy:
 ```bash
 docker compose ps
 ```
+
+If another PostgreSQL service already uses host port `5432`, start Compose with
+an alternate host port, for example `POSTGRES_PORT=55432 docker compose up -d
+postgres mailpit`, and update the port in `DATABASE_URL` in `client/.env` to
+match. Use the same port in `TEST_DATABASE_URL` if you set it explicitly.
 
 Initialize a **new, empty** development database:
 
@@ -92,7 +97,19 @@ Manual pricing and chore management work without Gemini. Provider requests time
 out after 30 seconds; configuration, provider, and invalid-output errors are
 shown rather than replaced with invented estimates.
 
-Password recovery requires the `SMTP_*` settings and `CLIENT_ORIGIN`.
+### Password reset email (Mailpit)
+
+The SMTP defaults in `client/.env.example` are for local development. Start
+Mailpit with `docker compose up -d mailpit`; password-reset emails are captured
+by Mailpit and are **not delivered to real inboxes**. Open
+`http://localhost:8025` to view them; the API sends mail to SMTP on
+`localhost:1025`.
+
+For deployment or real email delivery, replace all `SMTP_*` values in the API
+environment with credentials and a sender address from your chosen SMTP
+provider, and configure `CLIENT_ORIGIN` for the public frontend URL. Do not use
+the local Mailpit credentials in production.
+
 See [client/README.md](client/README.md) for API contracts, consent details, TLS,
 and configuration instructions.
 
