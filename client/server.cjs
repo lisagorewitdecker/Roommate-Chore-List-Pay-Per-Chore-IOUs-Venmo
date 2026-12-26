@@ -2,7 +2,6 @@ const express = require('express');
 const path = require('node:path');
 const cors = require('cors');
 const { rateLimit } = require('express-rate-limit');
-const rateLimit = require('express-rate-limit');
 const pool = require('./db.cjs');
 const createAuthMiddleware = require('./middleware/auth.js');
 const { createAuthController } = require('./controllers/authController.cjs');
@@ -34,11 +33,10 @@ function createApp({
     limit: 100,
     standardHeaders: true,
     legacyHeaders: false
-    max: 100
   }));
   const pageLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 200
+    limit: 200
   });
   app.use(express.json({ limit: '16kb' }));
   app.use('/api/auth', createAuthRoutes(createAuthController(paymentPool, {

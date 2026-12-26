@@ -14,7 +14,7 @@
     "test:unit": "node test/run-tests.cjs unit"
   },
   "dependencies": {
-    "axios": "^1.6.5",
+    "axios": "^1.23.0",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
     "dotenv": "^18.0.9",
