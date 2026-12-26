@@ -115,11 +115,11 @@ const LedgerController = {
     try {
       const { to_user, amount_cents, description } = req.body;
 
-      if (!to_user || !amount_cents || amount_cents <= 0) {
+      if (!to_user || !Number.isInteger(amount_cents) || amount_cents <= 0) {
         return res.status(400).json({ error: 'Valid to_user and amount_cents are required.' });
       }
 
-      if (to_user === req.user.id) {
+      if (String(to_user) === String(req.user.id)) {
         return res.status(400).json({ error: 'Cannot create IOU with yourself.' });
       }
 

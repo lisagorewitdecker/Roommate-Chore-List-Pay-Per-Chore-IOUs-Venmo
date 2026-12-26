@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        directory: [ ".", "server" ]
+        directory: [ ".", "server", "client", "client/middleware" ]
     defaults:
       run:
         working-directory: ${{ matrix.directory }}
