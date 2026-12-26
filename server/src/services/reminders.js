@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { isUuid } = require('../utils/validation');
 
 const ReminderController = {
   // Get all reminders for current user
@@ -31,9 +32,9 @@ const ReminderController = {
   // Create a payment reminder
   async store(req, res) {
     try {
-      const { transaction_id, to_user, scheduled_for } = req.body;
+      const { transaction_id, to_user, scheduled_for } = req.body || {};
 
-      if (!transaction_id || !to_user) {
+      if (!isUuid(transaction_id) || !isUuid(to_user)) {
         return res.status(400).json({ error: 'transaction_id and to_user are required.' });
       }
 
@@ -77,6 +78,10 @@ const ReminderController = {
             .from('ledger_transactions')
             .whereColumn('ledger_transactions.id', 'payment_reminders.transaction_id')
             .where('ledger_transactions.status', 'pending');
+        })
+        .andWhere(function () {
+          this.where('payment_reminders.from_user', req.user.id)
+            .orWhere('payment_reminders.to_user', req.user.id);
         });
 
       // Mark them as sent

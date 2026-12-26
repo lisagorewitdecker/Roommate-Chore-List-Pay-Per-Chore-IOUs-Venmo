@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { isUuid, isNonNegativeInteger } = require('../utils/validation');
 
 const LedgerController = {
   // Get all ledger transactions for current user
@@ -88,6 +89,10 @@ const LedgerController = {
   async markPaid(req, res) {
     try {
       const { id } = req.params;
+      if (!isUuid(id)) {
+        return res.status(400).json({ error: 'Invalid transaction id.' });
+      }
+
       const transaction = await db('ledger_transactions')
         .where({ id })
         .where(function () {
@@ -113,9 +118,9 @@ const LedgerController = {
   // Create a manual IOU entry
   async createIOU(req, res) {
     try {
-      const { to_user, amount_cents, description } = req.body;
+      const { to_user, amount_cents, description } = req.body || {};
 
-      if (!to_user || !Number.isInteger(amount_cents) || amount_cents <= 0) {
+      if (!isUuid(to_user) || !isNonNegativeInteger(amount_cents) || amount_cents <= 0) {
         return res.status(400).json({ error: 'Valid to_user and amount_cents are required.' });
       }
 
@@ -134,6 +139,10 @@ const LedgerController = {
 
       res.status(201).json({ transaction });
     } catch (err) {
+      if (err.code === '23503') {
+        return res.status(404).json({ error: 'Recipient not found.' });
+      }
+
       console.error('Create IOU error:', err);
       res.status(500).json({ error: 'Internal server error.' });
     }

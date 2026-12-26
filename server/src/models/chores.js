@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { isUuid, isNonNegativeInteger } = require('../utils/validation');
 
 const ChoreController = {
   // Get all chores
@@ -24,6 +25,10 @@ const ChoreController = {
   // Get a single chore
   async show(req, res) {
     try {
+      if (!isUuid(req.params.id)) {
+        return res.status(400).json({ error: 'Invalid chore id.' });
+      }
+
       const chore = await db('chores')
         .select(
           'chores.*',
@@ -49,10 +54,21 @@ const ChoreController = {
   // Create a new chore
   async store(req, res) {
     try {
-      const { title, description, cost_cents, frequency, assigned_to, due_date } = req.body;
+      const body = req.body;
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return res.status(400).json({ error: 'Invalid chore details.' });
+      }
 
-      if (!title) {
+      const { title, description, cost_cents, frequency, assigned_to, due_date } = body;
+
+      if (typeof title !== 'string' || !title.trim()) {
         return res.status(400).json({ error: 'Title is required.' });
+      }
+      if (cost_cents !== undefined && !isNonNegativeInteger(cost_cents)) {
+        return res.status(400).json({ error: 'cost_cents must be a non-negative integer.' });
+      }
+      if (assigned_to !== undefined && assigned_to !== null && !isUuid(assigned_to)) {
+        return res.status(400).json({ error: 'assigned_to must be a valid user id.' });
       }
 
       const chore = {
@@ -76,18 +92,37 @@ const ChoreController = {
   // Update a chore
   async update(req, res) {
     try {
-      const { title, description, cost_cents, frequency, assigned_to, due_date } = req.body;
+      if (!isUuid(req.params.id)) {
+        return res.status(400).json({ error: 'Invalid chore id.' });
+      }
 
-      const updates = {
-        title,
-        description,
-        cost_cents,
-        frequency,
-        assigned_to,
-        due_date
-      };
+      const body = req.body;
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return res.status(400).json({ error: 'Invalid chore details.' });
+      }
 
-      await db('chores').where({ id: req.params.id }).update(updates);
+      const fields = ['title', 'description', 'cost_cents', 'frequency', 'assigned_to', 'due_date'];
+      const updates = Object.fromEntries(fields
+        .filter(field => body[field] !== undefined)
+        .map(field => [field, body[field]]));
+
+      if (Object.keys(updates).length === 0) {
+        return res.status(400).json({ error: 'At least one chore field is required.' });
+      }
+      if (updates.title !== undefined && (typeof updates.title !== 'string' || !updates.title.trim())) {
+        return res.status(400).json({ error: 'Title must be a non-empty string.' });
+      }
+      if (updates.cost_cents !== undefined && !isNonNegativeInteger(updates.cost_cents)) {
+        return res.status(400).json({ error: 'cost_cents must be a non-negative integer.' });
+      }
+      if (updates.assigned_to !== undefined && updates.assigned_to !== null && !isUuid(updates.assigned_to)) {
+        return res.status(400).json({ error: 'assigned_to must be a valid user id.' });
+      }
+
+      const updated = await db('chores').where({ id: req.params.id }).update(updates);
+      if (!updated) {
+        return res.status(404).json({ error: 'Chore not found.' });
+      }
 
       const chore = await db('chores').where({ id: req.params.id }).first();
       res.json({ chore });
@@ -100,6 +135,10 @@ const ChoreController = {
   // Complete a chore and create ledger transaction
   async complete(req, res) {
     try {
+      if (!isUuid(req.params.id)) {
+        return res.status(400).json({ error: 'Invalid chore id.' });
+      }
+
       const chore = await db('chores').where({ id: req.params.id }).first();
 
       if (!chore) {
@@ -140,6 +179,10 @@ const ChoreController = {
   // Delete a chore
   async destroy(req, res) {
     try {
+      if (!isUuid(req.params.id)) {
+        return res.status(400).json({ error: 'Invalid chore id.' });
+      }
+
       const deleted = await db('chores').where({ id: req.params.id }).del();
 
       if (!deleted) {
