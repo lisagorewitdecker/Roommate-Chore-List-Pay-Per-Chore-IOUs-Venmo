@@ -150,6 +150,26 @@ test('password reset requests return the generic response when email delivery fa
   }, { sendPasswordResetEmail, passwordResetEmailConfigured: () => true });
 });
 
+test('password reset requests validate email domains and reject long malformed input quickly', async () => {
+  const pool = new PasswordResetMemoryPool();
+  const longMalformedEmail = `a@${'a.'.repeat(6000)}!@`;
+
+  await withApi(pool, async baseUrl => {
+    const valid = await post(baseUrl, '/api/auth/password-reset/request', { email: 'name+tag@example.com' });
+    assert.equal(valid.response.status, 503);
+
+    for (const email of ['a@b..c', 'a@.b.c', longMalformedEmail]) {
+      const startedAt = performance.now();
+      const invalid = await post(baseUrl, '/api/auth/password-reset/request', { email });
+      assert.equal(invalid.response.status, 400);
+      assert.deepEqual(invalid.body, { error: 'Please provide a valid email address' });
+      assert.ok(performance.now() - startedAt < 1000, 'email validation should complete promptly');
+    }
+  });
+
+  assert.equal(pool.queryLog.length, 0);
+});
+
 test('password reset validates tokens and passwords, consumes the token, and permits login with the new password', async () => {
   const user = makeUser();
   const expiredTokenHash = createHash('sha256').update('b'.repeat(64)).digest('hex');

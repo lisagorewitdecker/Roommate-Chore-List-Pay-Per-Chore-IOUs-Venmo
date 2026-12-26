@@ -8,7 +8,7 @@ const {
 
 const BCRYPT_SALT_ROUNDS = 12;
 const JWT_EXPIRES_IN = '7d';
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 const PASSWORD_RESET_MESSAGE = 'If an account exists for that email, a password reset link has been sent.';
 const INVALID_PASSWORD_RESET_MESSAGE = 'Invalid or expired password reset link';
 
@@ -198,7 +198,7 @@ function createAuthController(pool, {
     }
 
     const email = body.email.trim().toLowerCase();
-    if (!EMAIL_PATTERN.test(email) || email.length > 255) {
+    if (email.length > 255 || !EMAIL_PATTERN.test(email)) {
       return res.status(400).json({ error: 'Please provide a valid email address' });
     }
     if (!passwordResetEmailConfigured()) {
