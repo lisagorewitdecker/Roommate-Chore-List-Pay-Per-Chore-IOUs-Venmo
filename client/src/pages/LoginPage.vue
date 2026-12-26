@@ -12,6 +12,7 @@
             id="email"
             v-model="email"
             type="email"
+            autocomplete="email"
             required
             class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
             placeholder="you@example.com"
@@ -23,6 +24,7 @@
             id="password"
             v-model="password"
             type="password"
+            autocomplete="current-password"
             required
             class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
             placeholder="••••••••"
