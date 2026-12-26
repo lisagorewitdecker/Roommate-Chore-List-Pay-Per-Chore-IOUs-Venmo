@@ -6,9 +6,10 @@ const AuthController = {
   // Register a new user
   async register(req, res) {
     try {
-      const { name, email, password } = req.body;
+      const { name, email, password } = req.body || {};
 
-      if (!name || !email || !password) {
+      if (typeof name !== 'string' || !name.trim() || typeof email !== 'string' || !email.trim() ||
+          typeof password !== 'string' || !password) {
         return res.status(400).json({ error: 'Name, email, and password are required.' });
       }
 
@@ -30,6 +31,10 @@ const AuthController = {
 
       res.status(201).json({ user, token });
     } catch (err) {
+      if (err.code === '23505') {
+        return res.status(409).json({ error: 'Email already registered.' });
+      }
+
       console.error('Register error:', err);
       res.status(500).json({ error: 'Internal server error.' });
     }
@@ -38,9 +43,9 @@ const AuthController = {
   // Login and return JWT
   async login(req, res) {
     try {
-      const { email, password } = req.body;
+      const { email, password } = req.body || {};
 
-      if (!email || !password) {
+      if (typeof email !== 'string' || !email.trim() || typeof password !== 'string' || !password) {
         return res.status(400).json({ error: 'Email and password are required.' });
       }
 

@@ -38,7 +38,7 @@ Return a JSON array of chore suggestions with this format:
 Focus on practical, fair chores that promote a clean and harmonious living environment.
 `;
 
-      const model = genAI.getGenerativeModel({ model: 'gemini-pro' });
+      const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || 'gemini-3.8-flash' });
       const result = await model.generateContent(prompt);
       const response = await result.response;
       const text = response.text();
@@ -46,10 +46,14 @@ Focus on practical, fair chores that promote a clean and harmonious living envir
       // Parse JSON from the response
       const jsonMatch = text.match(/\[[\s\S]*\]/);
       if (jsonMatch) {
-        const suggestions = JSON.parse(jsonMatch[0]);
-        res.json({ suggestions });
+        try {
+          const suggestions = JSON.parse(jsonMatch[0]);
+          return res.json({ suggestions });
+        } catch (parseError) {
+          return res.json({ suggestions: [], raw: text });
+        }
       } else {
-        res.json({ suggestions: [], raw: text });
+        return res.json({ suggestions: [], raw: text });
       }
     } catch (err) {
       console.error('AI suggest error:', err);
@@ -141,17 +145,21 @@ Return as JSON:
 }
 `;
 
-      const model = genAI.getGenerativeModel({ model: 'gemini-pro' });
+      const model = genAI.getGenerativeModel({ model: process.env.GEMINI_MODEL || 'gemini-3.8-flash' });
       const result = await model.generateContent(prompt);
       const response = await result.response;
       const text = response.text();
 
       const jsonMatch = text.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
-        const analysis = JSON.parse(jsonMatch[0]);
-        res.json({ analysis });
+        try {
+          const analysis = JSON.parse(jsonMatch[0]);
+          return res.json({ analysis });
+        } catch (parseError) {
+          return res.json({ analysis: null, raw: text });
+        }
       } else {
-        res.json({ analysis: null, raw: text });
+        return res.json({ analysis: null, raw: text });
       }
     } catch (err) {
       console.error('AI fair split error:', err);

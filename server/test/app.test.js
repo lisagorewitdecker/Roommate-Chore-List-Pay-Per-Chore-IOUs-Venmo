@@ -5,6 +5,8 @@ const jwt = require('jsonwebtoken');
 
 process.env.JWT_SECRET = 'server-app-test-secret';
 process.env.DATABASE_URL = 'postgresql://roommate_user:roommate_pass@127.0.0.1:1/roommate_test';
+delete process.env.GEMINI_API_KEY;
+delete process.env.GEMINI_MODEL;
 
 let importListenCalls = 0;
 const originalListen = http.Server.prototype.listen;
@@ -50,20 +52,57 @@ test('server health, not-found, auth, rate-limit headers, and IOU validation wor
   });
   assert.equal(invalidToken.status, 401);
 
-  const token = jwt.sign({ id: 1 }, process.env.JWT_SECRET);
+  const userId = '550e8400-e29b-41d4-a716-446655440000';
+  const token = jwt.sign({ id: userId }, process.env.JWT_SECRET);
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json'
+  };
   for (const body of [
-    { to_user: '1', amount_cents: 100 },
-    { to_user: '2', amount_cents: 1.5 },
-    { to_user: '2', amount_cents: '100' }
+    { to_user: userId, amount_cents: 100 },
+    { to_user: '550e8400-e29b-41d4-a716-446655440001', amount_cents: 1.5 },
+    { to_user: '550e8400-e29b-41d4-a716-446655440001', amount_cents: 2147483648 },
+    { to_user: '550e8400-e29b-41d4-a716-446655440001', amount_cents: '100' },
+    { to_user: 'not-a-uuid', amount_cents: 100 }
   ]) {
     const invalidIou = await fetch(`${baseUrl}/api/ledger/iou`, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      },
+      headers,
       body: JSON.stringify(body)
     });
     assert.equal(invalidIou.status, 400);
   }
+
+  const invalidPaidId = await fetch(`${baseUrl}/api/ledger/not-a-uuid/paid`, {
+    method: 'PATCH',
+    headers
+  });
+  assert.equal(invalidPaidId.status, 400);
+
+  const invalidReminder = await fetch(`${baseUrl}/api/reminders`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ transaction_id: 'not-a-uuid', to_user: '550e8400-e29b-41d4-a716-446655440001' })
+  });
+  assert.equal(invalidReminder.status, 400);
+
+  const invalidRegister = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: {}, email: 'person@example.com', password: 'password' })
+  });
+  assert.equal(invalidRegister.status, 400);
+
+  const invalidLogin = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'person@example.com', password: { value: 'password' } })
+  });
+  assert.equal(invalidLogin.status, 400);
+
+  const aiUnavailable = await fetch(`${baseUrl}/api/ai/suggest-chores`, {
+    method: 'POST',
+    headers
+  });
+  assert.equal(aiUnavailable.status, 503);
 });
